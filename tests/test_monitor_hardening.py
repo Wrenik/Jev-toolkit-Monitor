@@ -169,3 +169,31 @@ def test_policy_with_bom_loads_and_utf16_is_a_policy_error(tmp_path):
     f.write_bytes('mode = "enforce"\n'.encode("utf-16"))
     with pytest.raises(PolicyError, match="UTF-8"):
         load_policy(f)
+
+
+def test_hook_reads_utf8_whatever_the_console_code_page(tmp_path):
+    root = tmp_path / "proj-\u00e5\u0394"
+    root.mkdir()
+    event = {
+        "tool_name": "Write",
+        "tool_input": {"file_path": str(root / "a.txt"), "content": "\u00e5"},
+        "cwd": str(root),
+        "session_id": "s",
+    }
+    code = (
+        "import sys; from jev_monitor import __main__ as m; m._post_server = lambda *a, **k: None; "
+        "seen = m.call_from_body; "
+        "m.call_from_body = lambda b: (print(ascii(b['cwd']), file=sys.stderr), seen(b))[1]; "
+        "sys.exit(m.main(['hook']))"
+    )
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252", "JEV_MONITOR_VAR": str(tmp_path / "var")}
+    env["PYTHONPATH"] = os.pathsep.join(p for p in sys.path if p)
+    done = subprocess.run(
+        [sys.executable, "-P", "-c", code],
+        input=json.dumps(event, ensure_ascii=False).encode("utf-8"),
+        capture_output=True,
+        env=env,
+        timeout=60,
+    )
+    assert done.returncode == 0
+    assert ascii(str(root)) in done.stderr.decode("ascii", "replace")

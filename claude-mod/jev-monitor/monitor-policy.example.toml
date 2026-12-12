@@ -25,6 +25,8 @@ fail = "open"
 [protected]
 # Replace a list to change it. Relative patterns match at any depth; `~/` is your home; `**` crosses folders.
 # instruction_files = ["CLAUDE.md", ".claude/**", "~/.claude/**", ".mcp.json"]
+# Working files the agent may write although they sit under `.claude` (worktrees are handled on their own).
+# instruction_exempt = ["~/.claude/plans/**/*.md", "~/.claude/projects/*/memory/**/*.md"]
 # secret_files = [".env", ".env.*", "~/.ssh/**", "~/.aws/**"]
 # Set true ONLY while developing the monitor itself (otherwise its code is protected like the rest of its files).
 dev_mode = false

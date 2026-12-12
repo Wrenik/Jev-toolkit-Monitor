@@ -117,6 +117,12 @@ def _hook_failure(tool: str, why: str) -> tuple[int, str, str]:
     return 0, "", f"jev-monitor: check failed for {tool} ({why}); allowed because {tclass} tools fail open here.\n"
 
 
+def _read_stdin() -> str:
+    """Hook events are UTF-8 JSON; Windows would decode a pipe as the ANSI code page and garble non-ASCII paths."""
+    buffer = getattr(sys.stdin, "buffer", None)
+    return buffer.read().decode("utf-8-sig", "replace") if buffer is not None else sys.stdin.read()
+
+
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else ""
     if cmd == "serve":
@@ -127,14 +133,14 @@ def main(argv: list[str]) -> int:
             return 2
         return 0
     if cmd == "hook":
-        code, out, errtext = hook_main(sys.stdin.read())
+        code, out, errtext = hook_main(_read_stdin())
         if out:
             print(out)
         if errtext:
             print(errtext, end="", file=sys.stderr)
         return code
     if cmd == "post-hook":
-        code, out, errtext = post_hook_main(sys.stdin.read())
+        code, out, errtext = post_hook_main(_read_stdin())
         if out:
             print(out)
         if errtext:

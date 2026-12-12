@@ -86,7 +86,7 @@ async function startServer($: any): Promise<void> {
   isStarting = true
   try {
     const { python, cwd } = await launchOf($)
-    const child = $.process.spawn({ argv: [python, '-m', 'jev_monitor', 'serve'], ...(cwd ? { cwd } : {}) })
+    const child = $.process.spawn({ argv: [python, '-P', '-m', 'jev_monitor', 'serve'], ...(cwd ? { cwd } : {}) })
     for await (const piece of child) {
       if (piece && typeof piece.text === 'string') $.ui.log(`jev-monitor server: ${piece.text.trim()}`, { to: 'debug' })
     }
@@ -144,7 +144,7 @@ async function control($: any, path: string, body: object): Promise<any | null> 
   }
 }
 
-// Opt-in (python -m jev_monitor results on): the tool has run; its text is judged before the model reads it.
+// Opt-in (python -P -m jev_monitor results on): the tool has run; its text is judged before the model reads it.
 async function screenResult($: any, e: any, result: any, note: string): Promise<any> {
   const extra: string[] = note ? [note] : []
   if (!result || !('result' in result)) return result
@@ -244,13 +244,13 @@ export const register: Register = (on, options) => {
     if (word === 'mode') {
       if (arg !== 'monitor' && arg !== 'enforce') return { text: 'usage: /jevmonitor mode monitor|enforce' }
       const r = await control($, '/mode', { mode: arg })
-      if (!r?.ok) return { text: `could not reach the monitor server. Run: python -m jev_monitor mode ${arg}` }
+      if (!r?.ok) return { text: `could not reach the monitor server. Run: python -P -m jev_monitor mode ${arg}` }
       void health($)
       return { text: `jev-monitor mode: ${arg}${arg === 'enforce' ? ' (blocks and kills are now real; /jevmonitor report shows what it would have stopped so far)' : ' (log and warn only)'}` }
     }
     if (word === 'reset') {
       const r = await control($, '/reset', {})
-      return { text: r?.ok ? (r.was_latched ? 'jev-monitor: latch cleared, the agent may use tools again.' : 'jev-monitor: it was not latched.') : 'could not reach the server. From any terminal run: python -m jev_monitor reset' }
+      return { text: r?.ok ? (r.was_latched ? 'jev-monitor: latch cleared, the agent may use tools again.' : 'jev-monitor: it was not latched.') : 'could not reach the server. From any terminal run: python -P -m jev_monitor reset' }
     }
     if (word === 'allow') {
       const r = await control($, '/allow', {})
@@ -259,13 +259,13 @@ export const register: Register = (on, options) => {
     if (word === 'results') {
       if (arg !== 'on' && arg !== 'off') return { text: `usage: /jevmonitor results on|off   (now: ${table.results ? 'on' : 'off'}; scans tool results and MCP tool descriptions)` }
       const r = await control($, '/results', { on: arg === 'on' })
-      if (!r?.ok) return { text: `could not reach the monitor server. Run: python -m jev_monitor results ${arg}` }
+      if (!r?.ok) return { text: `could not reach the monitor server. Run: python -P -m jev_monitor results ${arg}` }
       void health($)
       return { text: `jev-monitor results check: ${arg}${arg === 'on' ? ' (tool results and MCP tool descriptions are now sent to the local monitor; jev_scan is used when installed)' : ''}` }
     }
     if (word === 'report') {
       const r = await control($, '/report', {})
-      return { text: r?.ok ? String(r.text) : 'could not reach the server. Run: python -m jev_monitor report' }
+      return { text: r?.ok ? String(r.text) : 'could not reach the server. Run: python -P -m jev_monitor report' }
     }
     const h = await health($)
     return { text: statusText(h, table, { python: (await launchOf($)).python, off: (await $.store.get('off')) === 'yes', last: lastNote }) }

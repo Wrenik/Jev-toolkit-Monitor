@@ -210,7 +210,7 @@ def main(argv: list[str]) -> int:
         # Printed, never written: you paste it into .claude/settings.json (project) or ~/.claude/settings.json (all projects).
         hook = {
             "type": "command",
-            "command": f'"{sys.executable}" -m jev_monitor hook',
+            "command": f'"{sys.executable}" -P -m jev_monitor hook',
             "timeout": 10,
             "onFailure": "block",
         }

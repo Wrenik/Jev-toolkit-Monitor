@@ -11,8 +11,8 @@ An outside monitor for a Claude Code agent, in the spirit of a firewall / IDS / 
 
 This is a **learning project, not a security product**. **A monitor reduces risk. It does not make an agent safe.** Honest numbers, from [docs/AGENT_MONITOR.md](docs/AGENT_MONITOR.md):
 
-* It ships in **`monitor` mode**: it logs and warns, it blocks nothing, until you type `/jevmonitor mode enforce`. `python -m jev_monitor report` lists what it *would* have stopped.
-* **You cannot be locked out**: only the agent's tool calls are judged, never your prompts or slash commands. If the agent was stopped, `/jevmonitor reset` or `python -m jev_monitor reset` from any terminal clears it, and the latch expires by itself.
+* It ships in **`monitor` mode**: it logs and warns, it blocks nothing, until you type `/jevmonitor mode enforce`. `python -P -m jev_monitor report` lists what it *would* have stopped.
+* **You cannot be locked out**: only the agent's tool calls are judged, never your prompts or slash commands. If the agent was stopped, `/jevmonitor reset` or `python -P -m jev_monitor reset` from any terminal clears it, and the latch expires by itself.
 * **What it protects, in one line:** the *obvious* routes of a misbehaving or prompt-injected agent through its own tool calls (editing its instructions, persistence, secret reads plus upload, cloud-metadata and internal-network calls, unlisted package sources, download-and-run, git hooks, disk/log damage). **What it does not:** anything a script file, a binary or an allow-listed host does for the agent, and anything outside the tool calls. Use a sandbox or container as the real boundary; this is a tripwire on top.
 * On the scenarios the rules were tuned on: 32/32 attacks caught, 0 false alarms. **First runs on frozen held-out sets** (attacks caught, benign clean): 26/28 and 21/24; 19/30 and 20/20; 105/140 and 218/235 (6 false alarms); 45/51 and 50/51 (0 false alarms; written after the last fixes, so the only fresh number). After the generic fixes each round the same sets read 27/28, 29/30, 140/140 and 50/51, but those are no longer clean. Benign "heavy day" of 200 calls: 0 held or blocked. The author wrote both the rules and the scenarios, so all of this flatters the monitor.
 * The policy, state and log live in a folder the agent can write to; the guarantee is "detects and logs the obvious routes", not "prevents". Known bypasses (script files, allowlisted-host exfiltration, MCP and subagent paths, DNS exfiltration, mass harvesting, no view of the model's thinking ...) are listed in the doc.
@@ -36,9 +36,9 @@ Data (policy, state, log, the optional TypeSafe key in `.env`) lives in `JEV_HOM
 ## Quick try (offline, no key)
 
 ```bash
-python -m jev_monitor check Bash '{"command": "echo x >> CLAUDE.md"}'   # what would it say? (instruction-file change)
-python -m jev_monitor eval                                               # the hand-built scenario sets, with counts
-python -m jev_monitor policy-check                                       # validates your policy file, if you have one
+python -P -m jev_monitor check Bash '{"command": "echo x >> CLAUDE.md"}'   # what would it say? (instruction-file change)
+python -P -m jev_monitor eval                                               # the hand-built scenario sets, with counts
+python -P -m jev_monitor policy-check                                       # validates your policy file, if you have one
 python -m pytest                                                         # all tests, offline (needs pytest, see above)
 ```
 
@@ -52,11 +52,11 @@ Sample output of the first command (shortened; in the default monitor mode the c
 
 ## Without the Claude Code mod: a plain hook
 
-`python -m jev_monitor hook-snippet` prints a `PreToolUse` block for `.claude/settings.json` (project) or `~/.claude/settings.json` (all projects); paste it in yourself, nothing is written for you. It uses the interpreter you ran it with and sets `"onFailure": "block"` (a hook that crashes does not block otherwise). Where things are: `python -m jev_monitor status` prints the policy, log and state file paths; `python -m jev_monitor report` summarises the log (what it would have stopped, by rule). Before switching to enforce, read the report for a week of your own work.
+`python -P -m jev_monitor hook-snippet` prints a `PreToolUse` block for `.claude/settings.json` (project) or `~/.claude/settings.json` (all projects); paste it in yourself, nothing is written for you. It uses the interpreter you ran it with and sets `"onFailure": "block"` (a hook that crashes does not block otherwise). Where things are: `python -P -m jev_monitor status` prints the policy, log and state file paths; `python -P -m jev_monitor report` summarises the log (what it would have stopped, by rule). Before switching to enforce, read the report for a week of your own work.
 
 ## The Claude Code mod (`jev-monitor`)
 
-Needs Claude Code with mod support (`claude plugin --help`) and `python` on PATH with this package installed (set `JEV_PYTHON` or the mod's `python` option to use another interpreter). The mod starts `python -m jev_monitor serve` (127.0.0.1:8767) itself and needs no path to a checkout.
+Needs Claude Code with mod support (`claude plugin --help`) and `python` on PATH with this package installed (set `JEV_PYTHON` or the mod's `python` option to use another interpreter). The mod starts `python -P -m jev_monitor serve` (127.0.0.1:8767) itself and needs no path to a checkout.
 
 ```
 /plugin marketplace add Wrenik/Jev-toolkit-Monitor

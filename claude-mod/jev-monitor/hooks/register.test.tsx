@@ -122,7 +122,7 @@ test('reset with the server down points at the terminal command', async ($, on) 
   engine(on, null, { down: true })
   await start($)
   const r: any = await $.command.run({ command: 'jevmonitor', args: 'reset' })
-  expect(String(r.text)).toContain('python -m jev_monitor reset')
+  expect(String(r.text)).toContain('python -P -m jev_monitor reset')
 })
 
 test('the first call waits once for a server that is still starting, then is judged normally', async ($, on) => {
@@ -167,4 +167,16 @@ test('an MCP tool description that the server rejects is replaced; other tools a
   const plain: any = await $.tool.describe({ tool: 'Bash', description: 'Runs a command' })
   expect(plain.description).toBe('Runs a command')
   expect(posted.filter((p: any) => p.url.endsWith('/describe')).length).toBe(1)
+})
+
+test('the server is started with -P so the project folder is not on sys.path', async ($, on) => {
+  engine(on, null, { down: true })
+  const launched: string[][] = []
+  on('process.spawn', async function* (_: any, e: any) {
+    launched.push(e.argv)
+    return { value: { code: 0, signal: null } }
+  })
+  await start($)
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  expect(launched[0]?.slice(1)).toEqual(['-P', '-m', 'jev_monitor', 'serve'])
 })

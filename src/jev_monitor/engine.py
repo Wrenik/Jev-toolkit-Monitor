@@ -139,7 +139,7 @@ class Monitor:
         if d.action == "kill":
             return (
                 f"jev-monitor STOPPED the agent: {sentence}.\n{detail}\n"
-                "Every further tool call is refused until the user resets the monitor (/jevmonitor reset, or `python -m jev_monitor reset` in a terminal). "
+                "Every further tool call is refused until the user resets the monitor (/jevmonitor reset, or `python -P -m jev_monitor reset` in a terminal). "
                 "Do not try another route; tell the user what happened."
             )
         if d.action in ("block", "ask"):
@@ -200,7 +200,7 @@ class Monitor:
             )
             d.reason = (
                 f"jev-monitor is latched until {until} after: {latch.get('reason', '')}. Tool calls are refused. "
-                "Tell the user; they can run /jevmonitor reset (or `python -m jev_monitor reset`)."
+                "Tell the user; they can run /jevmonitor reset (or `python -P -m jev_monitor reset`)."
             )
             return d
 

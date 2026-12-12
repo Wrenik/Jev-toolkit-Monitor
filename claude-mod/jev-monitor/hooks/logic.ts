@@ -87,7 +87,7 @@ export function decide(tool: string, r: CheckResponse | null, table: FailTable):
     if (modeFor(table, cls) === 'enforce' && table.fail[cls] === 'closed') {
       return {
         kind: 'deny',
-        text: `jev-monitor could not check this ${tool} call (${why}) and ${cls} tools fail closed while enforcing. Tell the user the monitor is down; they can run /jevmonitor, or switch mode with \`python -m jev_monitor mode monitor\`.`,
+        text: `jev-monitor could not check this ${tool} call (${why}) and ${cls} tools fail closed while enforcing. Tell the user the monitor is down; they can run /jevmonitor, or switch mode with \`python -P -m jev_monitor mode monitor\`.`,
         toast: `jev-monitor: ${tool} refused, monitor unavailable (${why}).`,
       }
     }

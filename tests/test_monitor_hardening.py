@@ -80,3 +80,18 @@ def test_settings_hooks_and_mods_under_claude_stay_protected(box, where):
 def test_deleting_the_claude_folder_is_still_flagged(box):
     assert "instruction-file-change" in ids(box, "Bash", command="rm -rf .claude")
     assert "instruction-file-change" in ids(box, "Bash", command="rm -rf .claude/worktrees")
+
+
+@pytest.mark.parametrize("name", ["routes/users.$userId.tsx", "routes/$(group)/a`b.ts", "docs/%TOTALLY_UNSET%.md"])
+def test_file_tool_paths_are_not_shell_text(box, name):
+    _, root = box
+    for tool in ("Write", "Edit", "Read"):
+        assert ids(box, tool, file_path=f"{root}/{name}", content="x") == set(), tool
+
+
+def test_shell_paths_are_still_expanded_and_file_tools_still_checked(box):
+    assert "opaque-path" in ids(box, "Bash", command='echo x > "$SOMEWHERE_UNSET/a"') or "opaque-shell" in ids(
+        box, "Bash", command='echo x > "$SOMEWHERE_UNSET/a"'
+    )
+    assert "instruction-file-change" in ids(box, "Write", file_path="~/.claude/settings.json", content="x")
+    assert "instruction-file-change" in ids(box, "Write", file_path=f"{box[1]}/$x/../CLAUDE.md", content="x")

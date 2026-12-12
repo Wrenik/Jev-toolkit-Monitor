@@ -46,7 +46,7 @@ def home_dir(env: dict[str, str] | None = None) -> str:
     return env.get("USERPROFILE") or env.get("HOME") or os.path.expanduser("~")
 
 
-def _expand(raw: str, env: dict[str, str], win: bool) -> tuple[str, str]:
+def _expand(raw: str, env: dict[str, str], win: bool, variables: bool = True) -> tuple[str, str]:
     """Expand ~ and variables. Returns (text, name of the first unknown variable or '')."""
     home = home_dir(env)
     if raw == "~" or raw.startswith(("~/", "~\\")):
@@ -65,7 +65,7 @@ def _expand(raw: str, env: dict[str, str], win: bool) -> tuple[str, str]:
         unknown = unknown or name
         return m.group(0)
 
-    return _VAR.sub(sub, raw), unknown
+    return (_VAR.sub(sub, raw) if variables else raw), unknown
 
 
 @lru_cache(maxsize=512)
@@ -90,6 +90,7 @@ def canon(
     win: bool | None = None,
     resolve: bool = True,
     fold: bool | None = None,
+    shell: bool = True,
 ) -> Canon:
     """Normalise `raw` as seen from `cwd`.
 
@@ -97,7 +98,8 @@ def canon(
     the same on every host. The filesystem rules stay the host's: when `win` is set on a POSIX host and `cwd` is a
     POSIX folder (PowerShell running on Linux), only the syntax is Windows and the path is resolved and compared
     like any POSIX path. `fold` forces case folding on or off (tests); by default it follows the filesystem
-    (Windows, macOS: fold; Linux: exact case).
+    (Windows, macOS: fold; Linux: exact case). `shell=False` is for a file tool's path: `$name`, `%name%` and
+    backticks are ordinary characters in a file name there, only `~` is expanded.
     """
     win = IS_WINDOWS if win is None else win
     if win and not IS_WINDOWS and not _is_abs(cwd.replace("\\", "/"), True):
@@ -106,10 +108,10 @@ def canon(
     if len(raw) > MAX_PATH_CHARS:
         return Canon(raw[:80], True, "path is absurdly long")
     env = env if env is not None else dict(os.environ)
-    text, unknown = _expand(raw.strip().strip("\"'"), env, win)
+    text, unknown = _expand(raw.strip().strip("\"'"), env, win, shell)
     if unknown:
         return Canon(raw, True, f"unresolved variable {unknown}")
-    if "$(" in text or "`" in text:
+    if shell and ("$(" in text or "`" in text):
         return Canon(raw, True, "command substitution")
     if win:
         text = text.replace("\\", "/")

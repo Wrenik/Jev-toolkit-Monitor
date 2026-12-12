@@ -25,6 +25,8 @@ MONITOR_PORT = 8767
 TAINT_PER_SESSION = 32
 TAINT_SESSIONS = 256
 _EDIT_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+# tools that take a path as it is written: no shell expands it
+_FILE_TOOLS = _EDIT_TOOLS | {"Read", "NotebookRead", "Grep", "Glob", "LS"}
 _WIN_SHELL_WORD = re.compile(r"(?i)(?<![\w.-])(?:powershell|pwsh|cmd)(?:\.exe)?(?![\w.-])")
 DEFAULT_CANARY = re.compile(r"JEVCANARY-[A-Za-z0-9]{6,}")
 _PERSISTENCE = [
@@ -431,9 +433,9 @@ class _Checker:
         if len(self._secret_keys) < 8:
             self._secret_keys.add(key)
 
-    def classify(self, raw: str, cwd: str) -> paths.Canon:
+    def classify(self, raw: str, cwd: str, shell: bool = True) -> paths.Canon:
         # PowerShell and cmd text keeps its Windows meaning on every host (`.\x`, `$env:X\y`); the filesystem stays the host's.
-        return paths.canon(raw, cwd or self.call.cwd, win=True if self.win_syntax else None)
+        return paths.canon(raw, cwd or self.call.cwd, win=True if self.win_syntax else None, shell=shell)
 
     @property
     def blob(self) -> str:
@@ -494,7 +496,7 @@ class _Checker:
 
     def _file_ops(self) -> None:
         for kind, raw, cwd, via, recursive in _ops_of(self.call, self.a):
-            c = self.classify(raw, cwd)
+            c = self.classify(raw, cwd, shell=not (via == self.call.tool and via in _FILE_TOOLS))
             label = raw if len(raw) < 80 else raw[:77] + "..."
             if c.ambiguous:
                 if kind != "read":

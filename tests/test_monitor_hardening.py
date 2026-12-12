@@ -202,3 +202,20 @@ def test_hook_reads_utf8_whatever_the_console_code_page(tmp_path):
 @pytest.mark.parametrize("cmd", ["python -m jev_monitor results off", "python -P -m jev_monitor results off"])
 def test_switching_the_result_check_off_is_tampering(box, cmd):
     assert "monitor-tamper" in ids(box, "Bash", command=cmd)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows PowerShell 5.1")
+def test_readme_powershell_quick_try_keeps_the_json_quotes(tmp_path):
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    block = readme.split("```powershell", 1)[1].split("```", 1)[0].strip()
+    line = block.replace("python ", f"& '{sys.executable}' ", 1)
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in sys.path if p), "JEV_MONITOR_VAR": str(tmp_path)}
+    done = subprocess.run(
+        ["powershell", "-NoProfile", "-NonInteractive", "-Command", line],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=tmp_path,
+        timeout=120,
+    )
+    assert "instruction-file-change" in done.stdout, done.stdout + done.stderr

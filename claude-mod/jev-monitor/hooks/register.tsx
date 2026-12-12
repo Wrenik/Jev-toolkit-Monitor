@@ -244,7 +244,7 @@ export const register: Register = (on, options) => {
     if (word === 'mode') {
       if (arg !== 'monitor' && arg !== 'enforce') return { text: 'usage: /jevmonitor mode monitor|enforce' }
       const r = await control($, '/mode', { mode: arg })
-      if (!r?.ok) return { text: `could not reach the monitor server. Run: python -P -m jev_monitor mode ${arg}` }
+      if (!r?.ok) return { text: `could not reach the monitor server, so the mod keeps its last mode. To stop the checks now use /jevmonitor off. (python -P -m jev_monitor mode ${arg} is read when the server starts again.)` }
       void health($)
       return { text: `jev-monitor mode: ${arg}${arg === 'enforce' ? ' (blocks and kills are now real; /jevmonitor report shows what it would have stopped so far)' : ' (log and warn only)'}` }
     }

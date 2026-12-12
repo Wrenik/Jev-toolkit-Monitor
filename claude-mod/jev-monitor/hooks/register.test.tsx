@@ -180,3 +180,12 @@ test('the server is started with -P so the project folder is not on sys.path', a
   await $.tool.call({ tool: 'Bash', command: 'ls' })
   expect(launched[0]?.slice(1)).toEqual(['-P', '-m', 'jev_monitor', 'serve'])
 })
+
+test('with the server down the advice is a switch that really reaches the mod', async ($, on) => {
+  engine(on, null, { down: true, stored: { table: JSON.stringify({ mode: 'enforce' }) } })
+  await start($)
+  const r: any = await $.tool.call({ tool: 'Bash', command: 'ls' })
+  expect(r.deny).toContain('/jevmonitor off')
+  const m: any = await $.command.run({ command: 'jevmonitor', args: 'mode monitor' })
+  expect(String(m.text)).toContain('/jevmonitor off')
+})

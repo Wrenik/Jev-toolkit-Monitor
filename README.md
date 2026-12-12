@@ -42,6 +42,12 @@ python -P -m jev_monitor policy-check                                       # va
 python -m pytest                                                         # all tests, offline (needs pytest, see above)
 ```
 
+The first line is for bash, zsh and PowerShell 7.3 or later. Windows PowerShell 5.1 drops the inner double quotes, so escape them there:
+
+```powershell
+python -P -m jev_monitor check Bash '{\"command\": \"echo x >> CLAUDE.md\"}'
+```
+
 Sample output of the first command (shortened; in the default monitor mode the call is allowed with a note, `would` is what enforce mode would do):
 
 ```json

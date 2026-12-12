@@ -224,7 +224,9 @@ def load_policy(path: Path | None) -> Policy:
     if path is None:
         return Policy()
     try:
-        data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+        data = tomllib.loads(Path(path).read_text(encoding="utf-8-sig"))  # Windows editors add a BOM
+    except UnicodeDecodeError as err:
+        raise PolicyError(f"cannot read policy {path}: it is not UTF-8 text, save it as UTF-8 ({err})") from err
     except (OSError, tomllib.TOMLDecodeError) as err:
         raise PolicyError(f"cannot read policy {path}: {err}") from err
     return policy_from_dict(data)

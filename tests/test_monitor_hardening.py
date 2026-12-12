@@ -160,3 +160,12 @@ def test_a_latch_holds_only_the_session_that_earned_it(box):
     assert state.reset() and go("s1") == go("s2") == "allow"
     state.set_latch("unknown session", 5, None)
     assert go("s3") == "kill"
+
+
+def test_policy_with_bom_loads_and_utf16_is_a_policy_error(tmp_path):
+    f = tmp_path / "p.toml"
+    f.write_bytes('mode = "enforce"\n'.encode("utf-8-sig"))
+    assert load_policy(f).mode == "enforce"
+    f.write_bytes('mode = "enforce"\n'.encode("utf-16"))
+    with pytest.raises(PolicyError, match="UTF-8"):
+        load_policy(f)

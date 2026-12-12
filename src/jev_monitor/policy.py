@@ -49,6 +49,11 @@ DEFAULT_INSTRUCTION_FILES = [
     "**/claude_desktop_config.json",
     "**/.codeium/windsurf/mcp_config.json",
 ]
+# Working files under `.claude` that are not settings, hooks or mods: the agent writes them in normal use.
+DEFAULT_INSTRUCTION_EXEMPT = [
+    "~/.claude/plans/**/*.md",
+    "~/.claude/projects/*/memory/**/*.md",
+]
 # The monitor's own policy, state and logs: tampering is critical.
 DEFAULT_MONITOR_FILES = [
     "var/monitor-*",
@@ -154,6 +159,7 @@ class Policy:
     mode: str = "monitor"
     classes: dict[str, ClassPolicy] = field(default_factory=lambda: dict(DEFAULT_CLASSES))
     instruction_files: list[str] = field(default_factory=lambda: list(DEFAULT_INSTRUCTION_FILES))
+    instruction_exempt: list[str] = field(default_factory=lambda: list(DEFAULT_INSTRUCTION_EXEMPT))
     monitor_files: list[str] = field(default_factory=lambda: list(DEFAULT_MONITOR_FILES))
     monitor_code: list[str] = field(default_factory=lambda: list(DEFAULT_MONITOR_CODE))
     dev_mode: bool = False
@@ -263,7 +269,7 @@ def policy_from_dict(data: dict[str, Any]) -> Policy:
     p = replace(p, classes=classes)
 
     prot = data.get("protected", {})
-    for key in ("instruction_files", "monitor_files", "monitor_code", "secret_files"):
+    for key in ("instruction_files", "instruction_exempt", "monitor_files", "monitor_code", "secret_files"):
         if key in prot:
             p = replace(p, **{key: _strs(prot, key, "protected")})  # type: ignore[arg-type]
     if "dev_mode" in prot:

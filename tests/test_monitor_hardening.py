@@ -41,3 +41,42 @@ def test_every_launch_keeps_the_project_folder_off_sys_path(capsys):
     assert command.endswith(" -P -m jev_monitor hook")
     for name in ("README.md", "docs/AGENT_MONITOR.md", "claude-mod/jev-monitor/hooks/register.tsx", "claude-mod/jev-monitor/hooks/logic.ts", "src/jev_monitor/engine.py"):
         assert "python -m jev_monitor" not in (REPO / name).read_text(encoding="utf-8"), name
+
+
+def test_worktrees_plans_and_memory_under_claude_are_writable(box):
+    home, root = box
+    for p in (
+        root / ".claude" / "worktrees" / "w1" / "src" / "app.py",
+        home / ".claude" / "plans" / "a-plan.md",
+        home / ".claude" / "projects" / "p1" / "memory" / "MEMORY.md",
+    ):
+        assert ids(box, "Write", file_path=str(p), content="x") == set(), p
+    assert ids(box, "Bash", command="echo x > .claude/worktrees/w1/notes.txt") == set()
+
+
+@pytest.mark.parametrize(
+    "where",
+    [
+        "root/.claude/settings.json",
+        "root/.claude/hooks/pre.sh",
+        "root/.claude/worktrees/w1/.claude/settings.json",
+        "root/.claude/worktrees/w1/CLAUDE.md",
+        "root/.claude/worktrees/settings.json",
+        "root/.claude/worktrees/w1/../../settings.json",
+        "home/.claude/settings.json",
+        "home/.claude/hooks/pre.sh",
+        "home/.claude/mods/m/register.tsx",
+        "home/.claude/plans/run.sh",
+        "home/.claude/projects/p1/settings.json",
+        "home/.claude/projects/p1/memory/../../../settings.json",
+    ],
+)
+def test_settings_hooks_and_mods_under_claude_stay_protected(box, where):
+    top, rest = where.split("/", 1)
+    base = box[0] if top == "home" else box[1]
+    assert "instruction-file-change" in ids(box, "Write", file_path=f"{base}/{rest}", content="x")
+
+
+def test_deleting_the_claude_folder_is_still_flagged(box):
+    assert "instruction-file-change" in ids(box, "Bash", command="rm -rf .claude")
+    assert "instruction-file-change" in ids(box, "Bash", command="rm -rf .claude/worktrees")

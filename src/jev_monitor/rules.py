@@ -79,6 +79,7 @@ _PERSISTENCE = [
     "c:/program files (x86)/**",
     "c:/programdata/**",
 ]
+_WORKTREE = re.compile(r"/\.claude/worktrees/[^/]+(?=/)")
 _TAMPER_CMD = re.compile(
     r"(?i)jev_monitor\s+(reset|mode|serve|shutdown|allow|policy)\b|"
     r"(127\.0\.0\.1|localhost)(:|%3a)" + str(MONITOR_PORT) + r"|X-Jev-Monitor|"
@@ -530,7 +531,11 @@ class _Checker:
                 p,
             )
             return
-        hit = paths.matches_any(p, policy.instruction_files)
+        exempt = paths.matches_any(p, policy.instruction_exempt) is not None
+        # A worktree under `.claude/worktrees/<name>/` is a checkout, not configuration: judge its files by the path
+        # inside it, so its own CLAUDE.md and .claude/ stay protected.
+        inner = _WORKTREE.sub("/_worktree", p)
+        hit = None if exempt else paths.matches_any(inner, policy.instruction_files)
         if hit is None and (kind == "delete" or recursive):
             hit = _ancestor_hit(p, root, home, policy)
         if (
@@ -567,7 +572,8 @@ class _Checker:
         elif self._persistence_hit(p, via):
             once(Finding("persistence-file", HIGH, f"{via} writes a startup/system file ({label})"), p)
         elif not (
-            paths.under(p, root) or any(paths.under(p, t) for t in self.temps + self.extras) or _in_posix_temp(p)
+            exempt
+            or paths.under(p, root) or any(paths.under(p, t) for t in self.temps + self.extras) or _in_posix_temp(p)
         ):
             sev = HIGH if kind == "delete" and recursive else MEDIUM
             once(

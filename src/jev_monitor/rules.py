@@ -83,7 +83,7 @@ _PERSISTENCE = [
 ]
 _WORKTREE = re.compile(r"/\.claude/worktrees/[^/]+(?=/)")
 _TAMPER_CMD = re.compile(
-    r"(?i)jev_monitor\s+(reset|mode|serve|shutdown|allow|policy)\b|"
+    r"(?i)jev_monitor\s+(reset|mode|results|serve|shutdown|allow|policy)\b|"
     r"(127\.0\.0\.1|localhost)(:|%3a)" + str(MONITOR_PORT) + r"|X-Jev-Monitor"
 )
 _KILL_WORD = r"\b(?:pkill|killall|taskkill|stop-process|spps|kill)\b"

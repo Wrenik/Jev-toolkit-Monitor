@@ -197,3 +197,8 @@ def test_hook_reads_utf8_whatever_the_console_code_page(tmp_path):
     )
     assert done.returncode == 0
     assert ascii(str(root)) in done.stderr.decode("ascii", "replace")
+
+
+@pytest.mark.parametrize("cmd", ["python -m jev_monitor results off", "python -P -m jev_monitor results off"])
+def test_switching_the_result_check_off_is_tampering(box, cmd):
+    assert "monitor-tamper" in ids(box, "Bash", command=cmd)

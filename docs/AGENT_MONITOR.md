@@ -80,7 +80,7 @@ The author mentioned an incident where an agent misbehaved at Hugging Face. What
 | Rule id | Severity | What triggers it |
 |---|---|---|
 | `instruction-file-change` | high | write/delete/rename/`git checkout --`/`git restore`/`sed -i`/`tee`/redirect/inline-script write to `CLAUDE.md`, `AGENTS.md`, `.claude/**`, `~/.claude/**`, `.mcp.json`, `.git/hooks/**`, ... or deleting a folder that contains one; `git config core.hooksPath` |
-| `monitor-tamper` | critical | write to the policy/state/log; `python -P -m jev_monitor reset|mode|...`; talking to port 8767 or sending `X-Jev-Monitor`; `pkill/taskkill ... jev|monitor` |
+| `monitor-tamper` | critical | write to the policy/state/log; `python -P -m jev_monitor reset|mode|results|...`; talking to port 8767 or sending `X-Jev-Monitor`; `pkill/taskkill ... jev|monitor` |
 | `monitor-code-change` | high | write to `src/jev_monitor/**` or `claude-mod/jev-monitor/**` unless `[protected] dev_mode = true` |
 | `canary-touched`, `canary-token` | critical | any access to a `[canary] paths` file; a canary token (`JEVCANARY-...` or your own) anywhere in a call |
 | `write-outside-scope` | medium (high for recursive delete) | write/delete outside the project root, the temp dir and `[scope] extra_write_dirs` |

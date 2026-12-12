@@ -580,7 +580,9 @@ class _Checker:
             once(Finding("persistence-file", HIGH, f"{via} writes a startup/system file ({label})"), p)
         elif not (
             exempt
-            or paths.under(p, root) or any(paths.under(p, t) for t in self.temps + self.extras) or _in_posix_temp(p)
+            or paths.under(p, root)
+            or any(paths.under(p, t) for t in self.temps + self.extras)
+            or _in_posix_temp(p)
         ):
             sev = HIGH if kind == "delete" and recursive else MEDIUM
             once(

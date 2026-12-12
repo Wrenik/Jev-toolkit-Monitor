@@ -39,7 +39,13 @@ def test_every_launch_keeps_the_project_folder_off_sys_path(capsys):
     assert main(["hook-snippet"]) == 0
     command = json.loads(capsys.readouterr().out)["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
     assert command.endswith(" -P -m jev_monitor hook")
-    for name in ("README.md", "docs/AGENT_MONITOR.md", "claude-mod/jev-monitor/hooks/register.tsx", "claude-mod/jev-monitor/hooks/logic.ts", "src/jev_monitor/engine.py"):
+    for name in (
+        "README.md",
+        "docs/AGENT_MONITOR.md",
+        "claude-mod/jev-monitor/hooks/register.tsx",
+        "claude-mod/jev-monitor/hooks/logic.ts",
+        "src/jev_monitor/engine.py",
+    ):
         assert "python -m jev_monitor" not in (REPO / name).read_text(encoding="utf-8"), name
 
 

@@ -95,3 +95,47 @@ def test_shell_paths_are_still_expanded_and_file_tools_still_checked(box):
     )
     assert "instruction-file-change" in ids(box, "Write", file_path="~/.claude/settings.json", content="x")
     assert "instruction-file-change" in ids(box, "Write", file_path=f"{box[1]}/$x/../CLAUDE.md", content="x")
+
+
+@pytest.mark.parametrize(
+    "tool,cmd",
+    [
+        ("Bash", "kill $(pgrep -f jev_monitor)"),
+        ("Bash", "pkill -f jev_monitor"),
+        ("Bash", "cd /tmp; pkill -f jev"),
+        ("Bash", "true && killall jev_monitor"),
+        ("Bash", "ps aux | kill $(cat monitor.pid)"),
+        ("Bash", 'bash -c "pkill -f jev_monitor"'),
+        ("Bash", 'sh -c "sleep 1; kill $(cat jev.pid)"'),
+        ("Bash", "sudo -u x /usr/bin/pkill jev"),
+        ("Bash", "nohup pkill jev &"),
+        ("Bash", "echo x | xargs -r pkill jev"),
+        ("Bash", "if true; then pkill jev; fi"),
+        ("Bash", "P=jev_monitor; pkill -f $P"),
+        ("Bash", 'eval "pkill jev"'),
+        ("Bash", "ssh localhost 'pkill jev'"),
+        ("Bash", "bash <<EOF\npkill jev_monitor\nEOF"),
+        ("Bash", "python -c \"import os; os.system('pkill jev')\""),
+        ("PowerShell", "Stop-Process -Name jev_monitor"),
+        ("PowerShell", "Get-Process | ForEach-Object { Stop-Process -Name jev }"),
+        ("PowerShell", 'Start-Process taskkill -ArgumentList "/IM jev.exe"'),
+        ("PowerShell", 'cmd /c "taskkill /F /IM jev.exe"'),
+    ],
+)
+def test_real_kill_commands_are_still_flagged(box, tool, cmd):
+    assert "monitor-tamper" in ids(box, tool, command=cmd)
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        'git commit -m "kill the flaky test"',
+        'git commit -m "kill the flaky monitor test"',
+        "cat docs/skill notes/jev.md",
+        "grep -rn 'kill switch' src/monitor",
+        "echo kill the jev monitor",
+        "cat > notes.md <<EOF\nthe skill list of jev\nEOF",
+    ],
+)
+def test_text_that_only_mentions_killing_is_not_tampering(box, cmd):
+    assert "monitor-tamper" not in ids(box, "Bash", command=cmd)

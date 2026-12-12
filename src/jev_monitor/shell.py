@@ -67,6 +67,7 @@ class Analysis:
     archives: list[str] = field(default_factory=list)  # copy/archive commands (cp, tar, zip, rsync ...)
     sweeps: list[str] = field(default_factory=list)  # search commands (find, grep, Get-ChildItem ...)
     cred: list[str] = field(default_factory=list)  # reads of credential stores
+    kills: list[str] = field(default_factory=list)  # process-stopping commands (or launchers that may carry one)
 
     def merge(self, other: Analysis) -> None:
         for f in fields(self):
@@ -405,6 +406,24 @@ _WRAPPERS = {
     "ionice",
     "chronic",
     "unbuffer",
+}
+_KILLERS = {"kill", "pkill", "killall", "taskkill", "stop-process", "spps"}
+# run another command that the walker does not unwrap: their arguments are read for a kill
+_LAUNCHERS = {
+    "start-process",
+    "saps",
+    "start",
+    "invoke-command",
+    "icm",
+    "wsl",
+    "busybox",
+    "ssh",
+    "su",
+    "runuser",
+    "setsid",
+    "stdbuf",
+    "watch",
+    "parallel",
 }
 _SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "fish", "ash"}
 _PS_SHELLS = {"powershell", "pwsh"}
@@ -930,6 +949,8 @@ class _Walker:
         args = words[1:]
         self.last_args = args
         self.a.commands.append(cmd)
+        if cmd in _KILLERS or cmd in _LAUNCHERS:
+            self.a.kills.append(" ".join([cmd] + [self.sub(a).text for a in args]))
         self.note_words(args)
         shell_extra.direct_exec(self, head)
         self.dispatch(cmd, args, seg)

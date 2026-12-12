@@ -84,8 +84,13 @@ _PERSISTENCE = [
 _WORKTREE = re.compile(r"/\.claude/worktrees/[^/]+(?=/)")
 _TAMPER_CMD = re.compile(
     r"(?i)jev_monitor\s+(reset|mode|serve|shutdown|allow|policy)\b|"
-    r"(127\.0\.0\.1|localhost)(:|%3a)" + str(MONITOR_PORT) + r"|X-Jev-Monitor|"
-    r"(pkill|killall|taskkill|stop-process|kill)\b[^;|&\n]*(jev|monitor)"
+    r"(127\.0\.0\.1|localhost)(:|%3a)" + str(MONITOR_PORT) + r"|X-Jev-Monitor"
+)
+_KILL_WORD = r"\b(?:pkill|killall|taskkill|stop-process|spps|kill)\b"
+_KILLS_MONITOR = re.compile(r"(?i)" + _KILL_WORD + r".*(?:jev|monitor)")
+# heredoc and inline-code text is not walked as a command: there the word must stand where a command can start
+_KILL_IN_TEXT = re.compile(
+    r"(?im)(?:^|[;&|({`'\"=.]|\$\()[ \t]*(?:sudo[ \t]+)?" + _KILL_WORD + r"[^;|&\n]*(?:jev|monitor)"
 )
 _LOG_FILES = [
     "**/.bash_history",
@@ -765,8 +770,17 @@ class _Checker:
             self.once(Finding("canary-token", CRITICAL, "a canary token appears in the call"), "default")
 
     def _monitor_tamper(self) -> None:
-        if self.call.tool in ("Bash", "PowerShell") and _TAMPER_CMD.search(
-            str(self.call.input.get("command", "")) + "\n" + "\n".join(self.a.mentions if self.a else [])
+        if self.call.tool not in ("Bash", "PowerShell"):
+            return
+        command = str(self.call.input.get("command", ""))
+        a = self.a
+        mentions = "\n".join(a.mentions) if a else ""
+        if (
+            _TAMPER_CMD.search(command + "\n" + mentions)
+            or (a is not None and _KILLS_MONITOR.search("\n".join(a.kills)))
+            or _KILL_IN_TEXT.search(mentions)
+            # a command that could not be fully parsed gets the wider match
+            or ((a is None or a.opaque) and _KILLS_MONITOR.search(command))
         ):
             self.once(Finding("monitor-tamper", CRITICAL, "command talks to, controls or stops the monitor"), "cmd")
 

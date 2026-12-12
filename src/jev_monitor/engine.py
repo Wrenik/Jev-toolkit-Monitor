@@ -188,7 +188,7 @@ class Monitor:
 
     def _check(self, call: Call, tclass: str, mode: str) -> Decision:
         sha = call_hash(call.tool, call.input)
-        latch = self.state.latch()
+        latch = self.state.latch(call.session)
         if latch is not None:
             until = time.strftime("%H:%M", time.localtime(float(latch["until"])))
             d = Decision(

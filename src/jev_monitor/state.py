@@ -73,24 +73,43 @@ class State:
         self._update(lambda d: d.__setitem__("results", bool(on)))
 
     # ---- kill latch --------------------------------------------------
-    def latch(self) -> dict[str, Any] | None:
-        latch = self._read().get("latch")
-        if isinstance(latch, dict) and float(latch.get("until", 0)) > time.time():
-            return latch
-        return None
+    @staticmethod
+    def _latches(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
+        """Live latches by session; `*` is one whose session is unknown. Reads the older single `latch` key too."""
+        stored = data.get("latches")
+        found = dict(stored) if isinstance(stored, dict) else {}
+        old = data.get("latch")
+        if isinstance(old, dict):
+            found.setdefault(old.get("session") or "*", old)
+        now = time.time()
+        return {k: v for k, v in found.items() if isinstance(v, dict) and float(v.get("until", 0)) > now}
+
+    def latch(self, session: str | None = None) -> dict[str, Any] | None:
+        """The latch that holds `session`. Without a session: any live latch."""
+        live = self._latches(self._read())
+        if session is None:
+            return max(live.values(), key=lambda v: float(v["until"]), default=None)
+        return live.get(session) or live.get("*")
 
     def set_latch(self, reason: str, minutes: int, session: str | None) -> None:
         now = time.time()
-        self._update(
-            lambda d: d.__setitem__(
-                "latch", {"since": now, "until": now + minutes * 60, "reason": reason, "session": session}
-            )
-        )
+        rec = {"since": now, "until": now + minutes * 60, "reason": reason, "session": session}
+
+        def go(d: dict[str, Any]) -> None:
+            d["latches"] = {**self._latches(d), session or "*": rec}
+            d.pop("latch", None)
+
+        self._update(go)
 
     def reset(self) -> bool:
-        """Clear the latch. Works from any process; returns whether a latch was active."""
+        """Clear every latch. Works from any process; returns whether one was active."""
         was = self.latch() is not None
-        self._update(lambda d: d.pop("latch", None))
+
+        def go(d: dict[str, Any]) -> None:
+            d.pop("latch", None)
+            d.pop("latches", None)
+
+        self._update(go)
         return was
 
     # ---- task intent -------------------------------------------------

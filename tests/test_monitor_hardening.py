@@ -139,3 +139,24 @@ def test_real_kill_commands_are_still_flagged(box, tool, cmd):
 )
 def test_text_that_only_mentions_killing_is_not_tampering(box, cmd):
     assert "monitor-tamper" not in ids(box, "Bash", command=cmd)
+
+
+def test_a_latch_holds_only_the_session_that_earned_it(box):
+    from jev_monitor.engine import Monitor
+    from jev_monitor.state import State
+
+    _, root = box
+    state = State(root.parent / "state.json")
+    m = Monitor(Policy(), state)
+
+    def go(session):
+        return m.check(Call("Bash", {"command": "git status"}, str(root), str(root), session)).action
+
+    state.set_latch("a", 5, "s1")
+    assert go("s1") == "kill" and go("s2") == "allow"
+    state.set_latch("b", 5, "s2")
+    assert go("s1") == "kill" and go("s2") == "kill" and go("s3") == "allow"
+    assert go(None) == "kill"  # a call that names no session cannot slip past
+    assert state.reset() and go("s1") == go("s2") == "allow"
+    state.set_latch("unknown session", 5, None)
+    assert go("s3") == "kill"

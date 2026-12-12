@@ -164,7 +164,7 @@ def test_latch_expires_and_resets_from_another_instance(tmp_path):
     assert s.latch() is None
     s.set_latch("x", 1, None)
     data = s._read()
-    data["latch"]["until"] = time.time() - 1
+    data["latches"]["*"]["until"] = time.time() - 1
     s._write(data)
     assert s.latch() is None  # expired by itself
 
